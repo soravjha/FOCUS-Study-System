@@ -7,6 +7,7 @@ import android.view.accessibility.AccessibilityEvent
 
 class FocusAccessibilityService : AccessibilityService() {
     private val fixedAllowed = setOf(
+        // User-approved study and communication apps.
         "com.google.android.youtube",
         "com.google.android.googlequicksearchbox",
         "com.android.chrome",
@@ -14,14 +15,21 @@ class FocusAccessibilityService : AccessibilityService() {
         "com.whatsapp",
         "org.telegram.messenger",
         "com.sorav.focus",
-        // Essential Android UI packages: needed for navigation, permission setup and recovery.
+        // Android navigation, permissions, installation and emergency access.
         "com.android.settings",
         "com.android.systemui",
         "com.miui.home",
         "com.android.launcher3",
         "com.google.android.permissioncontroller",
         "com.android.permissioncontroller",
-        "com.android.packageinstaller"
+        "com.android.packageinstaller",
+        "com.google.android.dialer",
+        "com.android.dialer",
+        "com.android.phone",
+        "com.android.contacts",
+        "com.google.android.contacts",
+        "com.android.emergency",
+        "com.google.android.apps.emergencyassist"
     )
 
     private fun pdfHandlerPackages(): Set<String> {
