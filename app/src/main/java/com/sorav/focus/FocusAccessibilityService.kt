@@ -50,6 +50,7 @@ class FocusAccessibilityService : AccessibilityService() {
 
     private fun youtubeIsApproved(): Boolean {
         val prefs = getSharedPreferences("focus_data", MODE_PRIVATE)
+        if (prefs.getString("active_subject", null) == null) return true
         val terms = prefs.getString("youtube_approved_terms", "").orEmpty()
             .split(',', '\n', ';').map { it.trim().lowercase() }.filter { it.length >= 3 }
         if (terms.isEmpty()) return false
@@ -63,7 +64,7 @@ class FocusAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg == youtubePackage) {
+        if (pkg == youtubePackage && (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED)) {
             pending?.let(handler::removeCallbacks)
             val check = Runnable {
                 val activePkg = rootInActiveWindow?.packageName?.toString()
