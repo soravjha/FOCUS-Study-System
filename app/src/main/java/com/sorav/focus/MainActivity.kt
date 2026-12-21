@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -158,11 +159,15 @@ class MainActivity : Activity() {
 
     private fun refreshStatus() {
         val enabled = try {
-            Settings.Secure.getInt(contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED) == 1
+            val enabledServices = Settings.Secure.getString(
+                contentResolver,
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            ).orEmpty()
+            val thisService = ComponentName(this, FocusAccessibilityService::class.java).flattenToString()
+            enabledServices.split(':').any { it.equals(thisService, ignoreCase = true) }
         } catch (_: Exception) { false }
-        status.text = "Accessibility enabled: ${if (enabled) "Check service in Settings" else "NO — app blocking is off"}\nUsage access: ${if (hasUsageAccess()) "ON" else "OFF"}"
+        status.text = "FOCUS app blocker: ${if (enabled) "ON" else "OFF"}\\nUsage access: ${if (hasUsageAccess()) "ON" else "OFF"}"
     }
-
     private fun hasUsageAccess(): Boolean {
         val ops = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
         @Suppress("DEPRECATION")
