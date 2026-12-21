@@ -1,6 +1,7 @@
 package com.sorav.focus
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -13,6 +14,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -60,6 +62,30 @@ class MainActivity : Activity() {
         content.addView(actionButton("Enable usage access") {
             startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
         })
+        content.addView(section("YouTube educational allowlist"))
+        content.addView(TextView(this).apply {
+            text = "Enter approved channel names or distinctive lecture-title phrases, separated by commas. FOCUS reads visible YouTube text locally. Only a screen matching one of these phrases is allowed; uncertain screens are blocked. This is text matching, not AI understanding, and it may block legitimate lectures if the phrase is not visible."
+            textSize = 13f
+            setPadding(0, 6, 0, 8)
+        })
+        val approvedTerms = EditText(this).apply {
+            hint = "Example: NIOS Physics, Magnet Brains, Laws of Motion"
+            setText(prefs.getString("youtube_approved_terms", "").orEmpty())
+            minLines = 2
+        }
+        content.addView(approvedTerms)
+        content.addView(actionButton("Save approved YouTube phrases") {
+            prefs.edit().putString("youtube_approved_terms", approvedTerms.text.toString()).apply()
+            android.widget.Toast.makeText(this, "YouTube phrases saved.", android.widget.Toast.LENGTH_SHORT).show()
+        })
+        content.addView(actionButton("Choose apps FOCUS should never block") {
+            showAllowedAppsPicker()
+        })
+        content.addView(TextView(this).apply {
+            text = "Screen reading is performed by Android Accessibility on this device. FOCUS does not upload screen text. YouTube is not exempt from content screening; other selected apps are exempt from the general app blocker."
+            textSize = 13f
+            setPadding(0, 8, 0, 12)
+        })
         content.addView(section("Study session tracker"))
         timerText = TextView(this).apply { textSize = 18f; setPadding(0, 8, 0, 12) }
         content.addView(timerText)
@@ -106,6 +132,29 @@ class MainActivity : Activity() {
         text = label
         isAllCaps = false
         setOnClickListener { action() }
+    }
+
+    private fun showAllowedAppsPicker() {
+        @Suppress("DEPRECATION")
+        val apps = packageManager.getInstalledApplications(0)
+            .filter { it.packageName != packageName && it.packageName != "com.google.android.youtube" &&
+                packageManager.getLaunchIntentForPackage(it.packageName) != null }
+            .sortedBy { packageManager.getApplicationLabel(it).toString().lowercase(Locale.US) }
+        val labels = apps.map { packageManager.getApplicationLabel(it).toString() }.toTypedArray()
+        val selected = prefs.getStringSet("allowed_packages", emptySet()).orEmpty().toMutableSet()
+        val checked = BooleanArray(apps.size) { apps[it].packageName in selected }
+        AlertDialog.Builder(this)
+            .setTitle("Apps FOCUS should always allow")
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                val pkg = apps[which].packageName
+                if (isChecked) selected.add(pkg) else selected.remove(pkg)
+            }
+            .setPositiveButton("Save") { _, _ ->
+                prefs.edit().putStringSet("allowed_packages", selected.toSet()).apply()
+                android.widget.Toast.makeText(this, "App exceptions saved.", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun dateKey(): String = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
